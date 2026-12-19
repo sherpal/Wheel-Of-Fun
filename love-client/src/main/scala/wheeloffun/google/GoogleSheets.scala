@@ -36,13 +36,23 @@ final class GoogleSheets(auth: GoogleAuth)(using ExecutionContext) {
     }
   }
 
-  /** A new spreadsheet, in the user's Drive, with one sheet ("Feuille 1"). */
-  def create(title: String): Future[Spreadsheet] =
+  /** A new spreadsheet, in the user's Drive, with these sheets (or one, "Feuille 1"). */
+  def create(title: String, sheetTitles: List[String] = Nil): Future[Spreadsheet] =
     authorized(headers =>
       http.send[Json, Spreadsheet](
         "POST",
         Url.empty,
-        Json.obj("properties" -> Json.obj("title" -> title.asJson)),
+        Json
+          .obj(
+            "properties" -> Json.obj("title" -> title.asJson),
+            "sheets" -> Option
+              .when(sheetTitles.nonEmpty)(
+                sheetTitles
+                  .map(sheet => Json.obj("properties" -> Json.obj("title" -> sheet.asJson)))
+              )
+              .asJson
+          )
+          .dropNullValues,
         headers
       )
     )
@@ -86,6 +96,17 @@ final class GoogleSheets(auth: GoogleAuth)(using ExecutionContext) {
         .map(_.values.getOrElse(Nil))
     )
 
+  /** The rows of several ranges (see [[read]]), in their order, at once. */
+  def readAll(spreadsheetId: String, ranges: List[String]): Future[List[Rows]] =
+    authorized(headers =>
+      http
+        .get[BatchValueRanges](
+          Url(Routes.batchGet, UrlMatching(spreadsheetId, ranges)),
+          headers
+        )
+        .map(_.valueRanges.map(_.values.getOrElse(Nil)))
+    )
+
   /** Writes the rows from the top left corner of the range (over what is there). */
   def write(spreadsheetId: String, range: String, rows: Rows): Future[Unit] =
     authorized(headers =>
@@ -94,6 +115,22 @@ final class GoogleSheets(auth: GoogleAuth)(using ExecutionContext) {
           "PUT",
           Url(Routes.write, UrlMatching((spreadsheetId, range), "RAW")),
           rowsJson(range, rows),
+          headers
+        )
+        .map(_ => ())
+    )
+
+  /** Writes the rows of several ranges (see [[write]]), at once. */
+  def writeAll(spreadsheetId: String, data: List[(String, Rows)]): Future[Unit] =
+    authorized(headers =>
+      http
+        .send[Json, Json](
+          "POST",
+          Url(Routes.batchWrite, spreadsheetId),
+          Json.obj(
+            "valueInputOption" -> "RAW".asJson,
+            "data"             -> data.map((range, rows) => rowsJson(range, rows)).asJson
+          ),
           headers
         )
         .map(_ => ())
@@ -138,6 +175,11 @@ object GoogleSheets {
     /** (spreadsheet id, range) */
     val values = root / segment[String] / "values" / segment[String]
 
+    /** (spreadsheet id, ranges) */
+    val batchGet = (root / segment[String] / "values:batchGet") ? listParam[String]("ranges")
+
+    val batchWrite = root / segment[String] / "values:batchUpdate"
+
     /** ((spreadsheet id, range), valueInputOption) */
     val write = values ? param[String]("valueInputOption")
 
@@ -167,6 +209,8 @@ object GoogleSheets {
   }
 
   private final case class ValueRange(values: Option[Rows]) derives Decoder
+
+  private final case class BatchValueRanges(valueRanges: List[ValueRange]) derives Decoder
 
   private def rowsJson(range: String, rows: Rows): Json =
     Json.obj("range" -> range.asJson, "majorDimension" -> "ROWS".asJson, "values" -> rows.asJson)
