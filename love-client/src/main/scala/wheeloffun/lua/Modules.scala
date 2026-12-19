@@ -3,7 +3,7 @@ package wheeloffun.lua
 import scala.scalajs.js
 import scala.scalajs.js.annotation.*
 
-import wheeloffun.love.{Image, ImageData}
+import wheeloffun.love.{DroppedFile, Image, ImageData}
 
 /** Non-blocking HTTP and HTTPS (src/main/lua/http.lua). */
 @js.native @JSImport("http", JSImport.Namespace)
@@ -81,6 +81,49 @@ trait WorkerResult[R] extends js.Object {
   val error: String = js.native
 }
 
+/** A one-shot HTTP server on 127.0.0.1 (src/main/lua/loopback.lua), where the browser comes back
+  * after signing in with OAuth.
+  */
+@js.native @JSImport("loopback", JSImport.Namespace)
+object LoopbackModule extends js.Object {
+
+  /** Listens on a port that the system chooses; `listener` is null if it cannot (see `error`). */
+  def listen(): (listener: LoopbackListener, error: String) = js.native
+}
+
+@js.native
+trait LoopbackListener extends js.Object {
+  val port: Int = js.native
+
+  /** The target of the next request (e.g. "/?code=..."), answered with `page` (HTML), if there is
+    * one. Never blocks.
+    */
+  def poll(page: String): js.UndefOr[String] = js.native
+
+  def close(): Unit = js.native
+}
+
+/** Files that the user gives, from anywhere on the computer (src/main/lua/files.lua). */
+@js.native @JSImport("files", JSImport.Namespace)
+object FilesModule extends js.Object {
+
+  /** Asks for a file to open with the system's dialog (`extensions` separated by semicolons, e.g.
+    * "json"). Once it is chosen and read, calls `callback(path, contents, "")`; with an error,
+    * `callback("", "", error)`; when the user cancels, `callback("", "", "")`.
+    */
+  def choose(
+      title: String,
+      filterName: String,
+      extensions: String,
+      callback: js.Function3[String, String, String, Unit]
+  ): Unit = js.native
+
+  /** The contents of a file dropped on the window; `contents` is null if it cannot be read (then
+    * `error` says why).
+    */
+  def readDropped(file: DroppedFile): (contents: String, error: String) = js.native
+}
+
 /** Helpers of the ScalaLove runtime. */
 @js.native @JSGlobal("scalalove")
 object ScalaLove extends js.Object {
@@ -111,6 +154,9 @@ object Jit extends js.Object {
   */
 @js.native @JSImport("build_config", JSImport.Namespace)
 object BuildConfig extends js.Object {
+
+  /** "dev" or "prod" (`LuaSettings.luaMode`), like `LinkingInfo.productionMode`. */
+  val mode: String = js.native
 
   /** The version of the packages (see `LuaSettings.programVersion`). Undefined in dev. */
   val version: js.UndefOr[String] = js.native

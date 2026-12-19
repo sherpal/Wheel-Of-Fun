@@ -91,8 +91,8 @@ object LuaSettings {
     }
 
   /** Links the program in `mode` to `output`, with the project's Lua modules (src/main/lua) and the
-    * generated `configModule` (with the program's `version` too when `versioned`, see
-    * [[programVersion]]).
+    * generated `configModule` (with the `mode`'s name, and the program's `version` too when
+    * `versioned`, see [[programVersion]]).
     */
   private def link(
       linker: Project,
@@ -114,7 +114,7 @@ object LuaSettings {
       val luaSources = (Compile / sourceDirectory).value / "lua"
       if (luaSources.exists()) IO.copyDirectory(luaSources, out, overwrite = true)
       val version = if (versioned) Map("version" -> programVersion(out)) else Map.empty[String, String]
-      IO.write(out / s"$configModule.lua", configLua(values ++ version))
+      IO.write(out / s"$configModule.lua", configLua(values ++ Map("mode" -> m.name) ++ version))
       out
     }
   }

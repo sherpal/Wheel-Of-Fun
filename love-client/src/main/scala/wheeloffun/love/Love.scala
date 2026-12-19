@@ -28,11 +28,22 @@ object Love extends LoveExtensions {
   /** (x, y): how much the mouse wheel moved (y positive upwards). */
   var wheelmoved: js.Function2[Double, Double, Unit] = js.native
 
+  /** A file dropped on the window (read it with `FilesModule.readDropped`). */
+  var filedropped: js.Function1[DroppedFile, Unit] = js.native
+
   /** Not null when the graphics module is enabled (i.e. not headless). */
   val graphics: js.Any = js.native
 
   /** Not null when the audio module is enabled (i.e. not headless). */
   val audio: js.Any = js.native
+}
+
+/** A file dropped on the window, from anywhere on the computer. */
+@js.native
+trait DroppedFile extends js.Object {
+
+  /** Its path, for the operating system. */
+  def getFilename(): String = js.native
 }
 
 trait LoveExtensions extends js.Object
@@ -208,6 +219,25 @@ trait Source extends js.Object {
   def setVolume(volume: Double): Unit = js.native
   @JSName("clone")
   def cloned(): Source = js.native
+}
+
+@js.native @JSGlobal("love.math")
+object LoveMath extends js.Object {
+
+  /** A random integer from `min` to `max` (inclusive), from LÖVE's generator (seeded at launch). */
+  def random(min: Int, max: Int): Int = js.native
+}
+
+@js.native @JSGlobal("love.data")
+object LoveData extends js.Object {
+
+  /** The digest of `data` (as a byte string), e.g. with "sha256": call it with "string" first
+    * (LÖVE 12's signature).
+    */
+  def hash(container: String, hashFunction: String, data: String): String = js.native
+
+  /** `data` encoded, e.g. `encode("string", "base64", data)`. */
+  def encode(container: String, format: String, data: String): String = js.native
 }
 
 @js.native @JSGlobal("love.event")

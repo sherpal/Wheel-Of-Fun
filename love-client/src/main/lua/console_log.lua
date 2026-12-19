@@ -1,5 +1,6 @@
 -- Copies what the client prints (`print`, and `io.stderr:write`: the uncaught errors) to client.log, in
--- LÖVE's save directory, each line with the time: on Windows, a LÖVE game has no console to read it in.
+-- the "dev" or "prod" directory of LÖVE's save directory (the mode the program was linked in, see
+-- SaveFiles.scala), each line with the time: on Windows, a LÖVE game has no console to read it in.
 -- The file starts anew at each launch. Loaded by conf.lua, before anything prints.
 --
 -- (The worker threads have Lua states of their own: what they print is not copied.)
@@ -10,8 +11,12 @@ local function append(text)
   if file == nil then
     file = false
     if love.filesystem and love.filesystem.getIdentity() ~= "" then
+      local hasConfig, config = pcall(require, "build_config")
+      local directory = hasConfig and config.mode or "dev"
+      love.filesystem.createDirectory(directory)
       -- (LÖVE 12 renamed newFile to openFile)
-      local ok, opened = pcall(love.filesystem.openFile or love.filesystem.newFile, "client.log", "w")
+      local ok, opened =
+        pcall(love.filesystem.openFile or love.filesystem.newFile, directory .. "/client.log", "w")
       if ok and opened then file = opened end
     end
   end

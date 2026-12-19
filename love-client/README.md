@@ -23,8 +23,18 @@ Values set by the build (`LuaSettings.luaConfig` in `build.sbt`, scoped to `luaP
 packages) are written to a generated Lua module, `build_config.lua`, and read through the
 `wheeloffun.lua.BuildConfig` facade (a value that the build does not set is null):
 
+* `mode`: `dev` or `prod`, the mode it was linked in;
 * `version`, in the packages only: the start of the SHA-256 of the linked program
   (`LuaSettings.programVersion`).
+
+### Saved files
+
+What the app keeps between sessions is in LÖVE's save directory (see "Packaging" for where it is),
+in its `dev` or `prod` directory after the mode it was linked in (`storage.SaveFiles`): what `luaRun`
+saves never reaches the packages, and the other way around. There are `client.log` (see
+"Packaging"), and Google's files (see [the main README](../README.md#google-sheets)):
+`google-client.json`, which the user gives to the app (chosen with the system's dialog, or dropped
+on the window), and `google-token.json`, the refresh token.
 
 ## Code organisation
 
@@ -34,8 +44,14 @@ The code (`src/main/scala/wheeloffun`) is organised by package:
 * `gui` is a retained UI toolkit in the style of World of Warcraft's frames, and `ui` holds the
   theme (`Rect`, `Colour`, `Theme`);
 * `http` holds `HttpClient`, JSON over HTTP(S) returning `Future`s;
+* `google` signs in with Google (`GoogleAuth`, OAuth 2.0 for desktop apps: the browser comes back
+  to a one-shot server on 127.0.0.1, `loopback.lua`) and talks to the Google Sheets API
+  (`GoogleSheets`: read, write, append and clear ranges of cells, create spreadsheets and add
+  sheets), and `GoogleConnection` shows where the sign-in is, under the title;
+* `storage` holds `SaveFiles`, the files kept between sessions (see "Saved files");
 * `love` holds the facades of LÖVE's API, and `lua` those of our own Lua modules (`src/main/lua`:
-  `http.lua`, `images.lua`, `workers.lua`, and `conf.lua`, LÖVE's configuration).
+  `http.lua`, `loopback.lua`, `files.lua` (the files that the user gives, with the system's dialog
+  or dropped on the window), `images.lua`, `workers.lua`, and `conf.lua`, LÖVE's configuration).
 
 The texts of the UI come from an `I18n` (in the shared module's `services.i18n`): the app is in
 French only (`FrenchI18n`, which `I18n.current` gives).
@@ -54,8 +70,8 @@ body.
 ## Testing
 
 `tools/screenshot` runs a LÖVE game with scripted inputs (keys, held keys such as `lctrl:30-30`,
-clicks, presses and releases to drag, mouse moves, text, wheel) and takes screenshots at given
-frames (see its `main.lua`).
+clicks, presses and releases to drag, mouse moves, text, wheel, files dropped on the window) and
+takes screenshots at given frames (see its `main.lua`).
 
 ## Packaging
 
@@ -81,7 +97,8 @@ id, and the ids of its artifacts, see `Build`). Their archives are copied entry 
 commons-compress), keeping the Unix modes and the symbolic links of the macOS app.
 
 What the app prints (and its uncaught errors) also goes to `client.log` in LÖVE's save directory
-(`src/main/lua/console_log.lua`), started anew at each launch: on Windows, a LÖVE game has no console.
+(`src/main/lua/console_log.lua`; in `dev/` or `prod/`, see "Saved files"), started anew at each
+launch: on Windows, a LÖVE game has no console.
 The save directory is `%APPDATA%\wheel-of-fun` with the Windows package,
 `~/Library/Application Support/wheel-of-fun` with the macOS one, and
 `~/.local/share/love/wheel-of-fun` with the Linux one (which runs the app with `love`).

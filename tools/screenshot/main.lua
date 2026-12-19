@@ -11,6 +11,7 @@
 --   button@frame:n    presses and releases the mouse button n (2 right, 3 middle, ...) where the mouse is
 --   wheel@frame:dy    turns the mouse wheel (love.wheelmoved; positive upwards)
 --   text@frame:text   typed text (love.textinput), which cannot contain commas
+--   drop@frame:path   drops the file at path (of the system, without commas) on the window (love.filedropped)
 -- Keys are given as LÖVE scancodes. The window has the size given by the game's conf.lua, if any.
 -- Screenshots are written to LÖVE's save directory (scalalove-screenshot/screenshot-<frame>.png),
 -- which is also the game's. SCREENSHOT_IDENTITY changes it (e.g. to run several games at once).
@@ -20,7 +21,7 @@ local frames = {}
 for f in (arg[3] or "90"):gmatch("%d+") do frames[#frames + 1] = tonumber(f) end
 local lastFrame = frames[#frames]
 local heldKeys, pressedKeys, clicks, texts, moves, buttons, wheels = {}, {}, {}, {}, {}, {}, {}
-local presses, releases = {}, {}
+local presses, releases, drops = {}, {}, {}
 for event in (arg[4] or ""):gmatch("[^,]+") do
   local moveAt, moveX, moveY = event:match("^mouse@(%d+):(%d+):(%d+)$")
   local buttonAt, button = event:match("^button@(%d+):(%d+)$")
@@ -29,6 +30,7 @@ for event in (arg[4] or ""):gmatch("[^,]+") do
   local pressAt, pressX, pressY = event:match("^press@(%d+):(%d+):(%d+)$")
   local releaseAt, releaseX, releaseY = event:match("^release@(%d+):(%d+):(%d+)$")
   local textAt, text = event:match("^text@(%d+):(.*)$")
+  local dropAt, dropPath = event:match("^drop@(%d+):(.+)$")
   local key, from, to = event:match("^(%w+):(%d+)-(%d+)$")
   local pressed, pressedAt = event:match("^(%w+)@(%d+)$")
   if moveAt then moves[#moves + 1] = { at = tonumber(moveAt), x = tonumber(moveX), y = tonumber(moveY) }
@@ -39,6 +41,7 @@ for event in (arg[4] or ""):gmatch("[^,]+") do
   elseif releaseAt then
     releases[#releases + 1] = { at = tonumber(releaseAt), x = tonumber(releaseX), y = tonumber(releaseY) }
   elseif textAt then texts[#texts + 1] = { at = tonumber(textAt), text = text }
+  elseif dropAt then drops[#drops + 1] = { at = tonumber(dropAt), path = dropPath }
   elseif key then heldKeys[#heldKeys + 1] = { key = key, from = tonumber(from), to = tonumber(to) }
   elseif pressed then pressedKeys[#pressedKeys + 1] = { key = pressed, at = tonumber(pressedAt) }
   else error("Unknown event " .. event) end
@@ -76,6 +79,24 @@ local getPosition = love.mouse.getPosition
 love.mouse.getPosition = function()
   if mouseX then return mouseX, mouseY end
   return getPosition()
+end
+
+-- A file dropped on the window, like LÖVE's DroppedFile (as far as reading it goes)
+local function droppedFile(path)
+  local handle
+  return {
+    getFilename = function() return path end,
+    open = function()
+      local err
+      handle, err = io.open(path, "rb")
+      return handle ~= nil, err
+    end,
+    read = function()
+      local contents = handle:read("*a")
+      return contents, #contents
+    end,
+    close = function() handle:close(); return true end,
+  }
 end
 
 -- Frames are counted in love.timer.step (called once per frame by love.run), which keeps working
@@ -124,6 +145,9 @@ love.timer.step = function(...)
   end
   for _, t in ipairs(texts) do
     if t.at == frame and love.textinput then love.textinput(t.text) end
+  end
+  for _, d in ipairs(drops) do
+    if d.at == frame and love.filedropped then love.filedropped(droppedFile(d.path)) end
   end
   for _, f in ipairs(frames) do
     if frame == f then
