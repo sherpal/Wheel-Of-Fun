@@ -1,0 +1,88 @@
+# The LÖVE app
+
+The app is a [LÖVE](https://love2d.org) (12.0, for its HTTPS module) game written in Scala: the code
+is compiled by Scala.js, and its IR is linked to Lua by [`lua-linker`](../lua-linker/README.md)
+instead of JavaScript. It uses the `shared` code as it is.
+
+```bash
+sbt love-client/luaLink   # writes the program in love-client/target/lua
+sbt love-client/luaRun    # links it and runs it with LÖVE 12 (see below)
+```
+
+LÖVE 12 has no release yet: `luaRun` runs it with `LOVE` if set, on Linux x64 with LÖVE's AppImage
+of the builds that the packages are made with (see "Packaging", which tells how to get them),
+otherwise with the `love` command (which must be LÖVE 12).
+
+### Dev and prod builds
+
+`luaLink` links in dev mode and `luaPackage` in prod mode (`LuaSettings.luaMode`, like Scala.js'
+fastLink and fullLink). In the code, `scala.scalajs.LinkingInfo.productionMode` tells which, and
+`LinkingInfo.linkTimeIf(LinkingInfo.productionMode) { ... } { ... }` only links one of the branches.
+
+Values set by the build (`LuaSettings.luaConfig` in `build.sbt`, scoped to `luaPackage` for the
+packages) are written to a generated Lua module, `build_config.lua`, and read through the
+`wheeloffun.lua.BuildConfig` facade (a value that the build does not set is null):
+
+* `version`, in the packages only: the start of the SHA-256 of the linked program
+  (`LuaSettings.programVersion`).
+
+## Code organisation
+
+The code (`src/main/scala/wheeloffun`) is organised by package:
+
+* `Main` sets up the screen;
+* `gui` is a retained UI toolkit in the style of World of Warcraft's frames, and `ui` holds the
+  theme (`Rect`, `Colour`, `Theme`);
+* `http` holds `HttpClient`, JSON over HTTP(S) returning `Future`s;
+* `love` holds the facades of LÖVE's API, and `lua` those of our own Lua modules (`src/main/lua`:
+  `http.lua`, `images.lua`, `workers.lua`, and `conf.lua`, LÖVE's configuration).
+
+The texts of the UI come from an `I18n` (in the shared module's `services.i18n`): the app is in
+French only (`FrenchI18n`, which `I18n.current` gives).
+
+HTTP requests run on LÖVE threads (`http.lua`, `http_worker.lua`), so the loop never blocks;
+`HttpClient` polls their responses with a timer and completes its `Future`s.
+
+## Testing
+
+`tools/screenshot` runs a LÖVE game with scripted inputs (keys, held keys such as `lctrl:30-30`,
+clicks, presses and releases to drag, mouse moves, text, wheel) and takes screenshots at given
+frames (see its `main.lua`).
+
+## Packaging
+
+`sbt love-client/luaPackage` packages the app with LÖVE's own builds, so that its users do not
+need to install LÖVE (see [Game Distribution](https://love2d.org/wiki/Game_Distribution)). It links
+the app in prod mode (in `love-client/target/lua-package`), zips it into
+`love-client/target/dist/WheelOfFun.love`, and writes next to it:
+
+* `WheelOfFun-windows.zip`: `WheelOfFun.exe` (`love.exe` with the app appended, which LÖVE runs)
+  and LÖVE's DLLs;
+* `WheelOfFun-macos.zip`: `Wheel of Fun.app` (LÖVE's `love.app` with the app in its resources, and
+  its own name and identifier);
+* `WheelOfFun-linux.tar.gz`: LÖVE's AppImage, the app, and a `WheelOfFun` launcher (which runs the
+  AppImage without FUSE, often not installed nowadays).
+
+LÖVE 12 has no release yet: its builds are the artifacts of a run of LÖVE's continuous integration,
+pinned in `project/LovePackage.scala` (`Build`). GitHub only gives them with a token: set
+`GITHUB_TOKEN` (or `GH_TOKEN`) to a token of your GitHub account (LÖVE's repository is public, so any
+token works, e.g. a fine-grained one with no permission), or download them from the page of the run
+(`love-windows-x64.zip`, `love-macos.zip`, `love-linux-X64.AppImage.zip`) into `target/love-12.0`.
+They are downloaded once, but GitHub keeps them for 90 days only: after that, take a newer run (its
+id, and the ids of its artifacts, see `Build`). Their archives are copied entry by entry (with
+commons-compress), keeping the Unix modes and the symbolic links of the macOS app.
+
+What the app prints (and its uncaught errors) also goes to `client.log` in LÖVE's save directory
+(`src/main/lua/console_log.lua`), started anew at each launch: on Windows, a LÖVE game has no console.
+The save directory is `%APPDATA%\wheel-of-fun` with the Windows package,
+`~/Library/Application Support/wheel-of-fun` with the macOS one, and
+`~/.local/share/love/wheel-of-fun` with the Linux one (which runs the app with `love`).
+
+The packages are not signed: on Windows, SmartScreen asks to confirm ("More info", then "Run
+anyway"); on macOS, the app must be unquarantined and signed again (adding the app to LÖVE's app
+breaks its signature), in a terminal, once:
+
+```bash
+xattr -cr "Wheel of Fun.app"
+codesign --force --deep --sign - "Wheel of Fun.app"
+```
