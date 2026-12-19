@@ -176,4 +176,9 @@ object Images extends js.Object {
 
   /** The pixels of the image at this path of the game directory, or null if there is none. */
   def loadData(path: String): js.UndefOr[ImageData] = js.native
+
+  /** The image in this file of the operating system, or null if it cannot be read or is not an
+    * image.
+    */
+  def loadFile(path: String): js.UndefOr[Image] = js.native
 }

@@ -25,4 +25,17 @@ function M.loadData(path)
   return data and love.image.newImageData(data)
 end
 
+-- An image from a file of the operating system (e.g. one that the user chose, or downloaded), or nil
+-- if it cannot be read or is not an image.
+function M.loadFile(path)
+  local file = io.open(path, "rb")
+  if not file then return nil end
+  local data = file:read("*a")
+  file:close()
+  local ok, image = pcall(function()
+    return love.graphics.newImage(love.filesystem.newFileData(data, path))
+  end)
+  return ok and image or nil
+end
+
 return M
