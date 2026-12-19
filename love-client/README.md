@@ -34,21 +34,31 @@ in its `dev` or `prod` directory after the mode it was linked in (`storage.SaveF
 saves never reaches the packages, and the other way around. There are `client.log` (see
 "Packaging"), and Google's files (see [the main README](../README.md#google-sheets)):
 `google-client.json`, which the user gives to the app (chosen with the system's dialog, or dropped
-on the window), and `google-token.json`, the refresh token.
+on the window), and `google-token.json`, the refresh token. There are also `spreadsheet.json`, the
+id of the spreadsheet of the activities, and `images/`, the images of the activities downloaded
+from their URLs (named after the URL's hash).
 
 ## Code organisation
 
 The code (`src/main/scala/wheeloffun`) is organised by package:
 
-* `Main` sets up the screen;
-* `gui` is a retained UI toolkit in the style of World of Warcraft's frames, and `ui` holds the
-  theme (`Rect`, `Colour`, `Theme`);
+* `Main` sets up the screen, and `App` goes from a screen to another, with what they share (the
+  catalog of the activities, and the criteria of the draw);
+* `screens` holds the screens: signing in with Google, choosing the spreadsheet, the home screen,
+  the back-office (`AdminScreen`, with its tabs and `ActivityEditor`), the preparation of the draw
+  (`PreparationScreen`) and the wheel (`WheelScreen`);
+* `wheel` draws the wheel and spins it (`WheelView`), with confetti and sounds (made of samples:
+  the app has no sound files);
+* `gui` is a retained UI toolkit in the style of World of Warcraft's frames (with `Dialog`s, and
+  `Flow`s of chips), and `ui` holds the theme (`Rect`, `Colour`, `Theme`);
 * `http` holds `HttpClient`, JSON over HTTP(S) returning `Future`s;
 * `google` signs in with Google (`GoogleAuth`, OAuth 2.0 for desktop apps: the browser comes back
   to a one-shot server on 127.0.0.1, `loopback.lua`) and talks to the Google Sheets API
   (`GoogleSheets`: read, write, append and clear ranges of cells, create spreadsheets and add
   sheets), and `GoogleConnection` shows where the sign-in is, under the title;
-* `storage` holds `SaveFiles`, the files kept between sessions (see "Saved files");
+* `storage` holds `SaveFiles`, the files kept between sessions (see "Saved files"), the catalog
+  kept in the spreadsheet (`CatalogStore`: read once, then each change writes the sheets it
+  changed), and the images of the activities (`ActivityImages`);
 * `love` holds the facades of LÖVE's API, and `lua` those of our own Lua modules (`src/main/lua`:
   `http.lua`, `loopback.lua`, `files.lua` (the files that the user gives, with the system's dialog
   or dropped on the window), `images.lua`, `workers.lua`, and `conf.lua`, LÖVE's configuration).
