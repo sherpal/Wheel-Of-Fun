@@ -4,7 +4,9 @@ import wheeloffun.App
 import wheeloffun.gui.*
 import wheeloffun.ui.{ButtonStyle, Theme}
 
-/** Where everything starts: spinning the wheel (after the parents chose what it draws from). */
+/** Where everything starts: spinning the wheel (after the parents chose what it draws from), or
+  * managing the activities (the parents' back-office).
+  */
 final class HomeScreen(app: App) extends Screen(app) {
   private val heading = frame
     .createFontString(i18n.appTitle, Theme.huge)
@@ -23,4 +25,9 @@ final class HomeScreen(app: App) extends Screen(app) {
   spinButton.fontString.setFontSize(Theme.title)
   spinButton.setScript(Script.OnClick)(_ => app.showPreparation())
   Templates.gleam(spinButton, Theme.fun)
+
+  Button(frame, i18n.manageActivities)
+    .setSize(300, 46)
+    .setPoint(Point.Top, spinButton, Point.Bottom, 0, 60)
+    .setScript(Script.OnClick)(_ => app.showAdmin())
 }

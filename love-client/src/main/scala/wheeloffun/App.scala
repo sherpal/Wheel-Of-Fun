@@ -15,8 +15,8 @@ import wheeloffun.storage.{CatalogStore, SaveStatus, SpreadsheetFile}
   *
   * It starts by signing in with Google ([[ConnectionScreen]]), then asks for the spreadsheet the
   * first time ([[SpreadsheetScreen]]), and reads it ([[LoadingScreen]]), before the [[HomeScreen]].
-  * From there, the parents choose what to draw from ([[PreparationScreen]]), before the children
-  * spin the wheel ([[WheelScreen]]).
+  * From there, the parents manage the activities ([[AdminScreen]], the back-office), or choose what
+  * to draw from ([[PreparationScreen]]), before the children spin the wheel ([[WheelScreen]]).
   */
 final class App(val gui: Gui)(using ExecutionContext) {
   private var screen = Option.empty[Screen]
@@ -85,6 +85,8 @@ final class App(val gui: Gui)(using ExecutionContext) {
   // --- Screens ---
 
   def showHome(): Unit = show(HomeScreen(this))
+
+  def showAdmin(): Unit = show(AdminScreen(this))
 
   def showPreparation(): Unit = {
     criteria = known(criteria)

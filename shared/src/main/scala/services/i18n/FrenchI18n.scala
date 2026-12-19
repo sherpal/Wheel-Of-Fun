@@ -29,12 +29,20 @@ object FrenchI18n extends I18n {
 
   // --- Common ---
 
+  override def ok: String           = "OK"
   override def cancel: String       = "Annuler"
   override def save: String         = "Enregistrer"
+  override def add: String          = "Ajouter"
+  override def edit: String         = "Modifier"
+  override def rename: String       = "Renommer"
   override def delete: String       = "Supprimer"
+  override def duplicate: String    = "Dupliquer"
   override def retry: String        = "Réessayer"
   override def home: String         = "Accueil"
+  override def none: String         = "(aucune)"
   override def nameRequired: String = "Le nom est obligatoire."
+  override def nameTaken: String    = "Ce nom existe déjà."
+  override def createNew: String    = "Nouvelle…"
 
   override def activityCount(count: Int): String =
     if count <= 1 then s"$count activité" else s"$count activités"
@@ -58,13 +66,83 @@ object FrenchI18n extends I18n {
   override def loadingActivities: String        = "Chargement des activités"
   override def cannotLoadActivities(reason: String): String =
     s"Impossible de lire les activités dans le classeur : $reason"
-  override def saving: String     = "Enregistrement…"
-  override def saved: String      = "Tout est enregistré"
-  override def cannotSave: String = "L'enregistrement a échoué"
+  override def keptInSpreadsheet: String =
+    "Les activités sont enregistrées dans un classeur Google Sheets."
+  override def openSpreadsheet: String = "Ouvrir le classeur"
+  override def saving: String          = "Enregistrement…"
+  override def saved: String           = "Tout est enregistré"
+  override def cannotSave: String      = "L'enregistrement a échoué"
 
   // --- Home ---
 
-  override def spinTheWheel: String = "Tourner la roue !"
+  override def spinTheWheel: String     = "Tourner la roue !"
+  override def manageActivities: String = "Espace parents"
+
+  // --- Back-office ---
+
+  override def parentsArea: String  = "Espace parents"
+  override def activities: String   = "Activités"
+  override def search: String       = "Rechercher…"
+  override def allStatuses: String  = "Toutes"
+  override def activeOnes: String   = "Actives"
+  override def inactiveOnes: String = "Inactives"
+  override def activitiesShown(shown: Int, total: Int): String =
+    if shown == total then activityCount(total) else s"${activityCount(shown)} sur $total"
+  override def noMatchingActivity: String       = "Aucune activité ne correspond."
+  override def active: String                   = "Active"
+  override def inactive: String                 = "Inactive"
+  override def weightShort(weight: Int): String = s"Poids $weight"
+  override def copyOf(name: String): String     = s"$name (copie)"
+  override def deleteActivity: String           = "Supprimer l'activité"
+  override def confirmDeleteActivity(name: String): String =
+    s"Supprimer « $name » ? Pour seulement l'écarter des tirages, rendez-la plutôt inactive."
+
+  override def newActivity: String     = "Nouvelle activité"
+  override def editActivity: String    = "Modifier l'activité"
+  override def name: String            = "Nom"
+  override def namePlaceholder: String = "Dobble, peinture, balade en forêt…"
+  override def category: String        = "Catégorie"
+  override def categoryRequired: String =
+    "La catégorie est obligatoire (créez-en une avec « Nouvelle… »)."
+  override def subCategory: String            = "Sous-catégorie"
+  override def image: String                  = "Image"
+  override def imagePlaceholder: String       = "Adresse (https://…) ou fichier de l'ordinateur"
+  override def chooseImage: String            = "Choisir un fichier…"
+  override def images: String                 = "Images"
+  override def description: String            = "Description"
+  override def descriptionPlaceholder: String = "Ce qu'il faut savoir, ce qu'il faut prévoir…"
+  override def duration: String               = "Durée"
+  override def minutes: String                = "minutes (environ)"
+  override def weight: String                 = "Pondération"
+  override def weightExplanation: String =
+    "1 par défaut : une activité de poids 3 sort trois fois plus souvent qu'une de poids 1."
+  override def status: String = "Statut"
+  override def activeExplanation: String =
+    "Active (les activités inactives ne sont jamais tirées)"
+
+  override def newCategory: String                         = "Nouvelle catégorie"
+  override def noCategory: String                          = "Aucune catégorie pour l'instant."
+  override def renameCategory: String                      = "Renommer la catégorie"
+  override def deleteCategory: String                      = "Supprimer la catégorie"
+  override def confirmDeleteCategory(name: String): String = s"Supprimer la catégorie « $name » ?"
+  override def categoryHasActivities(name: String, count: Int): String =
+    s"La catégorie « $name » contient ${activityCount(count)} : changez-les de catégorie (ou supprimez-les) d'abord."
+  override def newSubCategory: String = "Nouvelle sous-catégorie"
+  override def newSubCategoryOf(category: String): String =
+    s"Nouvelle sous-catégorie de « $category »"
+  override def renameSubCategory: String = "Renommer la sous-catégorie"
+  override def deleteSubCategory: String = "Supprimer la sous-catégorie"
+  override def confirmDeleteSubCategory(name: String, activities: Int): String =
+    if activities == 0 then s"Supprimer la sous-catégorie « $name » ?"
+    else
+      s"Supprimer la sous-catégorie « $name » ? Ses ${activityCount(activities)} resteront dans la catégorie, sans sous-catégorie."
+  override def newTag: String    = "Nouveau tag"
+  override def noTag: String     = "Aucun tag pour l'instant."
+  override def renameTag: String = "Renommer le tag"
+  override def deleteTag: String = "Supprimer le tag"
+  override def confirmDeleteTag(name: String, activities: Int): String =
+    if activities == 0 then s"Supprimer le tag « $name » ?"
+    else s"Supprimer le tag « $name » ? Il sera retiré de ${activityCount(activities)}."
 
   // --- Preparing the draw ---
 
