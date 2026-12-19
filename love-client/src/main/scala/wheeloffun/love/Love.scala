@@ -72,7 +72,21 @@ object Graphics extends js.Object {
   ): Unit =
     js.native
   def circle(mode: String, x: Double, y: Double, radius: Double): Unit = js.native
-  def line(x1: Double, y1: Double, x2: Double, y2: Double): Unit       = js.native
+
+  /** A part of a circle, from `angle1` to `angle2` (radians, clockwise from the right), drawn with
+    * `segments` lines; `arcType` "pie" goes through the centre, "open" and "closed" do not.
+    */
+  def arc(
+      mode: String,
+      arcType: String,
+      x: Double,
+      y: Double,
+      radius: Double,
+      angle1: Double,
+      angle2: Double,
+      segments: Int
+  ): Unit = js.native
+  def line(x1: Double, y1: Double, x2: Double, y2: Double): Unit = js.native
 
   /** `coords` are x1, y1, x2, y2, ... (filled polygons must be convex). */
   def polygon(mode: String, coords: Double*): Unit = js.native
@@ -96,6 +110,7 @@ object Graphics extends js.Object {
   def push(): Unit                            = js.native
   def pop(): Unit                             = js.native
   def scale(factor: Double): Unit             = js.native
+  def rotate(angle: Double): Unit             = js.native
   def translate(dx: Double, dy: Double): Unit = js.native
 
   /** Draws the image at (x, y), turned by `r` (clockwise), scaled, with origin (ox, oy) in the
@@ -208,12 +223,33 @@ object Audio extends js.Object {
 
   /** A file of the game directory, decoded once ("static") or as it plays ("stream"). */
   def newSource(path: String, sourceType: String): Source = js.native
+
+  /** A sound made of samples (see [[LoveSound]]). */
+  def newSource(data: SoundData): Source = js.native
+}
+
+@js.native @JSGlobal("love.sound")
+object LoveSound extends js.Object {
+
+  /** `samples` samples (per channel) of silence, played at `rate` per second. */
+  def newSoundData(samples: Int, rate: Int, bits: Int, channels: Int): SoundData = js.native
+}
+
+/** The samples of a sound, in memory. */
+@js.native
+trait SoundData extends js.Object {
+
+  /** The sample at `index` (from 0), between -1 and 1. */
+  def setSample(index: Int, sample: Double): Unit = js.native
 }
 
 /** A sound that plays once at a time (`cloned` to play it again while it plays). */
 @js.native
 trait Source extends js.Object {
   def play(): Boolean = js.native
+
+  /** Stops it, and goes back to its start. */
+  def stop(): Unit = js.native
 
   /** Between 0 and 1. */
   def setVolume(volume: Double): Unit = js.native
@@ -226,13 +262,16 @@ object LoveMath extends js.Object {
 
   /** A random integer from `min` to `max` (inclusive), from LÖVE's generator (seeded at launch). */
   def random(min: Int, max: Int): Int = js.native
+
+  /** A random number from 0 (inclusive) to 1 (exclusive), from LÖVE's generator. */
+  def random(): Double = js.native
 }
 
 @js.native @JSGlobal("love.data")
 object LoveData extends js.Object {
 
-  /** The digest of `data` (as a byte string), e.g. with "sha256": call it with "string" first
-    * (LÖVE 12's signature).
+  /** The digest of `data` (as a byte string), e.g. with "sha256": call it with "string" first (LÖVE
+    * 12's signature).
     */
   def hash(container: String, hashFunction: String, data: String): String = js.native
 

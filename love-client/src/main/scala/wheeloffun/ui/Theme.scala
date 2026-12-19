@@ -34,11 +34,26 @@ object Theme {
   val negative     = Colour.rgb(190, 60, 60)
   val disabled     = Colour.rgb(50, 52, 62)
   val disabledText = Colour.rgb(105, 108, 120)
+  val fun          = Colour.rgb(235, 110, 40)
+
+  /** The wheel's segments, one after the other (bright, for the children). */
+  val wheelColours = Vector(
+    Colour.rgb(239, 71, 111),
+    Colour.rgb(255, 166, 0),
+    Colour.rgb(255, 209, 102),
+    Colour.rgb(6, 214, 160),
+    Colour.rgb(17, 138, 178),
+    Colour.rgb(131, 56, 236),
+    Colour.rgb(255, 120, 190),
+    Colour.rgb(120, 200, 80)
+  )
 
   val small = 13
   val body  = 16
   val large = 22
   val title = 34
+  val huge  = 48
+  val giant = 72
 }
 
 enum ButtonStyle(val colour: Colour) {
@@ -46,4 +61,7 @@ enum ButtonStyle(val colour: Colour) {
   case Primary extends ButtonStyle(Theme.primary)
   case Positive extends ButtonStyle(Theme.positive)
   case Danger extends ButtonStyle(Theme.negative)
+
+  /** For the children: the big buttons that spin the wheel. */
+  case Fun extends ButtonStyle(Theme.fun)
 }
