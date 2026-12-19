@@ -40,6 +40,9 @@ final class GoogleAuth(client: GoogleClient)(using ExecutionContext) {
   /** The refresh of the access token in progress, which the requests meanwhile wait for. */
   private var refreshing: Option[Future[String]] = None
 
+  /** Stops the sign-in that waits for the browser, if any (see [[signIn]]). */
+  private var cancelPendingSignIn: () => Unit = () => ()
+
   /** Whether we have a refresh token (Google may still refuse it, see [[accessToken]]). */
   def isSignedIn: Boolean = refreshToken.isDefined
 
@@ -62,6 +65,11 @@ final class GoogleAuth(client: GoogleClient)(using ExecutionContext) {
     * [[accessToken]] gets another one.
     */
   def accessTokenRefused(): Unit = access = None
+
+  /** Stops waiting for the browser, if a sign-in does (it fails with
+    * [[GoogleAuth.SignInCancelled]]).
+    */
+  def cancelSignIn(): Unit = cancelPendingSignIn()
 
   /** Forgets the tokens (here: Google still knows that the user consented). */
   def signOut(): Unit = {
@@ -104,9 +112,11 @@ final class GoogleAuth(client: GoogleClient)(using ExecutionContext) {
   }
 
   /** Opens Google's consent page in the browser, and waits (for 5 minutes at most) for the user to
-    * consent there.
+    * consent there. A sign-in that is still waiting (e.g. Google refused the account, and never sent
+    * the browser back) is cancelled: it fails with [[GoogleAuth.SignInCancelled]].
     */
   def signIn(): Future[Unit] = {
+    cancelSignIn()
     val (listener, error) = LoopbackModule.listen()
     if listener == null then Future.failed(SignInFailed(s"loopback: $error"))
     else {
@@ -135,6 +145,11 @@ final class GoogleAuth(client: GoogleClient)(using ExecutionContext) {
       val deadline   = Timer.getTime() + 5 * 60
       val page       = signedInPage
       var poller: js.timers.SetIntervalHandle = null
+      def stop(): Unit = {
+        js.timers.clearInterval(poller)
+        listener.close()
+        cancelPendingSignIn = () => ()
+      }
       poller = js.timers.setInterval(100) {
         // (the browser may ask for other things, e.g. /favicon.ico)
         val redirection = listener
@@ -143,13 +158,16 @@ final class GoogleAuth(client: GoogleClient)(using ExecutionContext) {
           .flatMap(target => redirectionQuery.matchQueryString(target.dropWhile(_ != '?').drop(1)).toOption)
           .filter((code, _, error) => code.isDefined || error.isDefined)
         if redirection.isDefined || Timer.getTime() > deadline then {
-          js.timers.clearInterval(poller)
-          listener.close()
+          stop()
           redirection match {
             case Some(p) => parameters.success(p)
             case None    => parameters.failure(SignInFailed("no answer from the browser"))
           }
         }
+      }
+      cancelPendingSignIn = () => {
+        stop()
+        parameters.failure(SignInCancelled())
       }
 
       parameters.future.flatMap { (code, returnedState, error) =>
@@ -195,6 +213,11 @@ object GoogleAuth {
   final class NotSignedIn extends Exception(I18n.current.notSignedInWithGoogle)
 
   final class SignInFailed(reason: String) extends Exception(I18n.current.googleSignInFailed(reason))
+
+  /** Another sign-in started, or [[GoogleAuth.cancelSignIn]] was called, while this one waited for
+    * the browser.
+    */
+  final class SignInCancelled extends Exception("Sign-in cancelled")
 
   /** An access token, and until when (`Timer.getTime()`) to use it. */
   private final case class AccessToken(token: String, validUntil: Double)

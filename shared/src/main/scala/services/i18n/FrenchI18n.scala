@@ -17,7 +17,8 @@ object FrenchI18n extends I18n {
   override def googleClientInvalid(error: String): String =
     s"Le fichier du client OAuth de Google est invalide : $error"
   override def signInWithGoogle: String      = "Se connecter à Google"
-  override def signingInWithGoogle: String   = "Connexion à Google, dans le navigateur…"
+  override def signingInWithGoogle: String =
+    "Connexion à Google, dans le navigateur… (en cas de souci, cliquez à nouveau pour recommencer)"
   override def signedInWithGoogle: String    = "Connecté à Google"
   override def notSignedInWithGoogle: String = "Vous n'êtes pas (ou plus) connecté à Google."
   override def googleSignInFailed(reason: String): String =

@@ -22,6 +22,11 @@ final class GoogleConnection(parent: Frame, onSignedIn: GoogleSheets => Unit)(us
   /** Once we have the client's file. */
   private var auth = Option.empty[GoogleAuth]
 
+  /** Where the buttons are, from the top: they stay there whatever the status' length (up to 3
+    * lines), not to move under the mouse.
+    */
+  private val buttonsTop = 230
+
   private val status = parent
     .createFontString(colour = Theme.muted)
     .setWordWrap(true)
@@ -31,7 +36,7 @@ final class GoogleConnection(parent: Frame, onSignedIn: GoogleSheets => Unit)(us
 
   private val signInButton = Button(parent, i18n.signInWithGoogle, ButtonStyle.Primary)
     .setSize(260, 38)
-    .setPoint(Point.Top, status, Point.Bottom, 0, 20)
+    .setPoint(Point.Top, parent, Point.Top, 0, buttonsTop)
     .hide()
   signInButton.setScript(Script.OnClick)(_ => auth.foreach(signIn))
 
@@ -69,6 +74,7 @@ final class GoogleConnection(parent: Frame, onSignedIn: GoogleSheets => Unit)(us
     GoogleClient.importFile(contents) match {
       case Left(error) => status.setText(i18n.googleClientInvalid(error))
       case Right(client) =>
+        auth.foreach(_.cancelSignIn())
         val clientAuth = GoogleAuth(client)
         // the refresh token, if any, is another client's
         clientAuth.signOut()
@@ -89,11 +95,15 @@ final class GoogleConnection(parent: Frame, onSignedIn: GoogleSheets => Unit)(us
       case Failure(error) => notSignedIn(error.getMessage)
     }
 
+  /** (Clicking the button again starts again, e.g. after Google refused the account in the browser,
+    * which then never comes back to us.)
+    */
   private def signIn(auth: GoogleAuth): Unit = {
-    signInButton.disable()
     status.setText(i18n.signingInWithGoogle)
     auth.signIn().onComplete {
       case Success(_) => signedIn(auth)
+      // another sign-in took its place
+      case Failure(_: GoogleAuth.SignInCancelled) => ()
       case Failure(error) => notSignedIn(error.getMessage)
     }
   }
@@ -107,7 +117,7 @@ final class GoogleConnection(parent: Frame, onSignedIn: GoogleSheets => Unit)(us
   /** (The user may also give another client's file, e.g. when Google does not know this one.) */
   private def notSignedIn(message: String): Unit = {
     status.setText(message)
-    signInButton.enable().show()
+    signInButton.show()
     showImportButton()
   }
 
@@ -119,7 +129,7 @@ final class GoogleConnection(parent: Frame, onSignedIn: GoogleSheets => Unit)(us
   }
 
   private def showImportButton(): Unit = {
-    val above = if signInButton.isShown then signInButton else status
-    importButton.clearAllPoints().setPoint(Point.Top, above, Point.Bottom, 0, 20).show()
+    val top = if signInButton.isShown then buttonsTop + 58 else buttonsTop
+    importButton.clearAllPoints().setPoint(Point.Top, parent, Point.Top, 0, top).show()
   }
 }
