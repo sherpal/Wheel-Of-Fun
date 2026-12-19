@@ -130,7 +130,11 @@ library pick its pure Scala fallbacks over newer JS built-ins (e.g. heap
 The Scala.js standard library itself calls a few JavaScript built-ins
 (`Math.max`, `Object.prototype.hasOwnProperty`, JS arrays, string methods,
 `JSON.parse`/`JSON.stringify`, `instanceof`, `RegExp`, ...); the runtime emulates those in
-`R.js`. Regular expressions use a small backtracking engine for the JS syntax that the Scala.js
+`R.js`, along with a few that libraries use (`encodeURIComponent`, `decodeURIComponent`, and the
+`pathname`, `search` and `hash` of `URL`, for url-dsl). JS objects (tables that are not Scala
+objects, e.g. a JS `Error` caught as a `JavaScriptException`) answer `toString`, `equals` and
+`hashCode` like in Scala.js: their own `toString` (else `[object Object]`), the identity, and an
+identity hash. Regular expressions use a small backtracking engine for the JS syntax that the Scala.js
 regex compiler produces (`java.util.regex`, `String.format`, `split`, `replaceAll`, ...).
 
 ## Known limitations

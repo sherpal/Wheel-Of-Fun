@@ -20,9 +20,10 @@ local PIECE = 4 * 1024 * 1024
 local requests = love.thread.getChannel(requestsName)
 local responses = love.thread.getChannel(responsesName)
 
+-- The request's headers (with lower case names), application/json being the default content-type
 local function headersOf(r)
   local headers = { ["content-type"] = "application/json" }
-  if r.cookie ~= "" then headers.cookie = r.cookie end
+  for name, value in pairs(r.headers) do headers[name:lower()] = value end
   return headers
 end
 

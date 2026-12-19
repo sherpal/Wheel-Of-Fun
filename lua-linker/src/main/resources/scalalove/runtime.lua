@@ -291,12 +291,36 @@ function R.unboxC(x) if x == nil then return 0 end return x.c end
 local H = {}
 R.H = H
 
--- Calls method `m` on `x`, which may be a primitive (hijacked) value.
+-- java.lang.Object's methods on JS objects (tables that are not Scala objects), like Scala.js'
+-- dispatchers: toString is the object's own (e.g. an Error's), equals is the identity, and hashCode
+-- an identity hash
+local jsHashes, lastJSHash = setmetatable({}, { __mode = "k" }), 0
+local JSObjectMethods = {
+  toString__T = function(x)
+    local toString = rawget(x, "toString")
+    if toString then return toString(x) end
+    return "[object Object]"
+  end,
+  equals__O_Z = function(x, other) return rawequal(x, other) end,
+  hashCode__I = function(x)
+    local hash = jsHashes[x]
+    if not hash then
+      lastJSHash = lastJSHash + 1
+      hash = lastJSHash
+      jsHashes[x] = hash
+    end
+    return hash
+  end,
+}
+
+-- Calls method `m` on `x`, which may be a primitive (hijacked) value, or a JS object.
 function R.dp(x, m, ...)
   local t = type(x)
   if t == "table" then
     if getmetatable(x) == CharBox then return H.char[m](x.c, ...) end
-    return x[m](x, ...)
+    local method = x[m]
+    if method == nil and JSObjectMethods[m] then return JSObjectMethods[m](x, ...) end
+    return method(x, ...)
   elseif t == "string" then return H.string[m](x, ...)
   elseif t == "number" then return H.number[m](x, ...)
   elseif t == "boolean" then return H.boolean[m](x, ...)
@@ -533,9 +557,13 @@ js.Object = {
   keys = function(o) return R.objectKeys(o) end,
 }
 
+-- (toString like JavaScript's Error.prototype.toString, e.g. for JavaScriptException.getMessage)
+local function errorToString(self)
+  return self.message == nil and "Error" or "Error: " .. tostring(self.message)
+end
 js.Error = {
   new = function(msg)
-    return { message = msg, stack = debug.traceback(msg and tostring(msg) or "", 3) }
+    return { message = msg, stack = debug.traceback(msg and tostring(msg) or "", 3), toString = errorToString }
   end,
 }
 
@@ -555,6 +583,33 @@ js.isNaN = js.Number.isNaN
 js.isFinite = js.Number.isFinite
 js.parseFloat = function(s) return tonumber(s) or 0 / 0 end
 js.parseInt = function(s, radix) return tonumber(s, radix or 10) or 0 / 0 end
+
+-- On the bytes of the strings (UTF-8 stays UTF-8): all but A-Z a-z 0-9 - _ . ! ~ * ' ( )
+js.encodeURIComponent = function(s)
+  return (tostring(s):gsub("[^%w%-_%.!~%*'%(%)]", function(c) return string.format("%%%02X", c:byte()) end))
+end
+-- (unlike JavaScript's, it does not reject malformed sequences)
+js.decodeURIComponent = function(s)
+  return (tostring(s):gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end))
+end
+
+-- The parts of an absolute URL (as much of JavaScript's URL as url-dsl uses): pathname ("/" at
+-- least), search ("" or "?..."), hash ("" or "#...")
+js.URL = {
+  new = function(url)
+    local rest = tostring(url):match("^%a[%w+.-]*://[^/?#]*(.*)$")
+    if not rest then error(js.Error.new("Invalid URL: " .. tostring(url))) end
+    local hash = rest:match("#.*$") or ""
+    rest = rest:sub(1, #rest - #hash)
+    local search = rest:match("%?.*$") or ""
+    local pathname = rest:sub(1, #rest - #search)
+    return {
+      pathname = pathname == "" and "/" or pathname,
+      search = search == "?" and "" or search,
+      hash = hash == "#" and "" or hash,
+    }
+  end,
+}
 
 js.String = {
   fromCharCode = function(...)

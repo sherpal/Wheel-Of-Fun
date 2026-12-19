@@ -1,8 +1,11 @@
 -- Non-blocking HTTP for LÖVE: requests are run by worker threads (http_worker.lua, LuaSocket),
 -- responses are polled from the main thread.
 --
---   local id = http.request("POST", "http://localhost:9000/api/x", body, cookie)
+--   local id = http.request("POST", "https://example.com/api/x", body, { authorization = "Bearer x" })
 --   local response = http.poll()  -- nil, or { id, status, body, setCookie, error }
+--
+-- The headers are a table (name -> value), possibly nil; without a content-type, the body is sent
+-- as application/json.
 --
 -- With a file (a path of the operating system), the body of the response is written to it instead
 -- (only if the status is 200; it is written to `file .. ".part"` meanwhile), and the progress of the
@@ -23,7 +26,7 @@ local queues = {
 }
 local lastId = 0
 
-function M.request(method, url, body, cookie, file)
+function M.request(method, url, body, headers, file)
   local queue = (file and file ~= "") and queues.downloads or queues.requests
   if not queue.workers then
     queue.workers = {}
@@ -35,7 +38,7 @@ function M.request(method, url, body, cookie, file)
   end
   lastId = lastId + 1
   love.thread.getChannel(queue.name):push({
-    id = lastId, method = method, url = url, body = body or "", cookie = cookie or "", file = file or "",
+    id = lastId, method = method, url = url, body = body or "", headers = headers or {}, file = file or "",
   })
   return lastId
 end

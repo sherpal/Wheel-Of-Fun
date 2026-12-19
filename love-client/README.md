@@ -41,7 +41,15 @@ The texts of the UI come from an `I18n` (in the shared module's `services.i18n`)
 French only (`FrenchI18n`, which `I18n.current` gives).
 
 HTTP requests run on LÖVE threads (`http.lua`, `http_worker.lua`), so the loop never blocks;
-`HttpClient` polls their responses with a timer and completes its `Future`s.
+`HttpClient` polls their responses with a timer and completes its `Future`s. A request goes to a
+`Url` after the client's base URL: a path and/or a query made with
+[url-dsl](https://github.com/sherpal/url-dsl) and their values (e.g.
+`Url(root / segment[String] / "values" / segment[String], (id, range))`), encoded like JavaScript's
+`encodeURIComponent` but keeping the colons (e.g. Google's `/{id}:batchUpdate`). Each request takes
+its `Header`s (e.g. `Header.bearer(token)`; the body is JSON unless they give another
+`content-type`), and `postForm` sends a form whose fields are url-dsl query parameters (e.g. to an
+OAuth token endpoint). The answers that are not 2xx fail with an `HttpError`, with their status and
+body.
 
 ## Testing
 

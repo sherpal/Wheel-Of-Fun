@@ -9,15 +9,27 @@ import wheeloffun.love.{Image, ImageData}
 @js.native @JSImport("http", JSImport.Namespace)
 object HttpModule extends js.Object {
 
-  /** Returns the id of the request. */
-  def request(method: String, url: String, body: String, cookie: String): Int = js.native
+  /** Returns the id of the request. Without a content-type in `headers`, the body is sent as
+    * application/json.
+    */
+  def request(
+      method: String,
+      url: String,
+      body: String,
+      headers: js.Dictionary[String]
+  ): Int = js.native
 
   /** Writes the body of the response to `file` (a path of the operating system), only if the status
     * is 200 (the response's `body` is then empty). Its progress is polled too.
     */
   @JSName("request")
-  def requestFile(method: String, url: String, body: String, cookie: String, file: String): Int =
-    js.native
+  def requestFile(
+      method: String,
+      url: String,
+      body: String,
+      headers: js.Dictionary[String],
+      file: String
+  ): Int = js.native
 
   /** The next response, or null. */
   def poll(): HttpResponse = js.native
