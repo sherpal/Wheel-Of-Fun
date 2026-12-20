@@ -165,16 +165,23 @@ object FrenchI18n extends I18n {
 
   // --- The wheel ---
 
-  override def changeCriteria: String                    = "Changer les critères"
-  override def spin: String                              = "Tourner !"
-  override def noActivityLeft: String                    = "Toutes les activités ont été écartées !"
-  override def excludedActivities(names: String): String = s"Déjà tirées, écartées : $names"
-  override def putThemBack: String                       = "Les remettre dans la roue"
-  override def andTheWinnerIs: String                    = "La roue a choisi…"
+  override def changeCriteria: String                   = "Changer les critères"
+  override def spin: String                             = "Tourner !"
+  override def noActivityLeft: String                   = "Toutes les activités ont été écartées !"
+  override def noCategoryLeft: String                   = "Toutes les catégories ont été écartées !"
+  override def excludedFromWheel(names: String): String = s"Déjà tirées, écartées : $names"
+  override def putThemBack: String                      = "Les remettre dans la roue"
+  override def andTheWinnerIs: String                   = "La roue a choisi…"
   override def aboutMinutes(minutes: Int): String =
     if minutes < 60 then s"Environ $minutes minutes"
     else if minutes % 60 == 0 then s"Environ ${minutes / 60} h"
     else s"Environ ${minutes / 60} h ${minutes % 60}"
   override def spinAgain: String        = "Encore un tour !"
   override def spinAgainWithout: String = "Relancer sans cette activité"
+
+  override def categoryWheel: String            = "Roue des catégories"
+  override def backToCategoryWheel: String      = "Retour à la roue des catégories"
+  override def spinAgainWithoutCategory: String = "Relancer sans cette catégorie"
+  override def spinActivitiesOf(count: Int): String =
+    if count <= 1 then "Voir son activité" else s"Tourner la roue de ses $count activités"
 }

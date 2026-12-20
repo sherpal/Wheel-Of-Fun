@@ -158,14 +158,23 @@ trait I18n {
   def changeCriteria: String
   def spin: String
   def noActivityLeft: String
+  def noCategoryLeft: String
 
-  /** The activities drawn before, which the wheel no longer has. */
-  def excludedActivities(names: String): String
+  /** What was drawn before, and the wheel no longer has. */
+  def excludedFromWheel(names: String): String
   def putThemBack: String
   def andTheWinnerIs: String
   def aboutMinutes(minutes: Int): String
   def spinAgain: String
   def spinAgainWithout: String
+
+  // the wheel of the categories
+  def categoryWheel: String
+  def backToCategoryWheel: String
+  def spinAgainWithoutCategory: String
+
+  /** Goes to the wheel of the activities of the category drawn. */
+  def spinActivitiesOf(count: Int): String
 }
 
 object I18n {

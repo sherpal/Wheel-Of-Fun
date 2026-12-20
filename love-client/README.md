@@ -46,7 +46,7 @@ The code (`src/main/scala/wheeloffun`) is organised by package:
   catalog of the activities, and the criteria of the draw);
 * `screens` holds the screens: signing in with Google, choosing the spreadsheet, the home screen,
   the back-office (`AdminScreen`, with its tabs and `ActivityEditor`), the preparation of the draw
-  (`PreparationScreen`) and the wheel (`WheelScreen`);
+  (`PreparationScreen`) and the wheel (`WheelScreen`, of the activities or of their categories);
 * `wheel` draws the wheel and spins it (`WheelView`), with confetti and sounds (made of samples:
   the app has no sound files);
 * `gui` is a retained UI toolkit in the style of World of Warcraft's frames (with `Dialog`s, and

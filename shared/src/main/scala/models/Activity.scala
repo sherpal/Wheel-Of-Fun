@@ -29,7 +29,7 @@ final case class Activity(
     duration: Option[Int] = None,
     weight: Int = Activity.defaultWeight,
     active: Boolean = true
-) {
+) extends Drawable {
   def hasTag(tag: String): Boolean = tags.contains(tag)
 
   /** Whether the search (see [[Text.matches]]) finds it, by its name, classification or

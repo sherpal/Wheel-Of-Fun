@@ -9,7 +9,8 @@ import wheeloffun.ui.{ButtonStyle, Theme}
 /** The parents choose what the wheel draws from (see [[DrawCriteria]]): categories, narrowed down
   * to some of their sub-categories, and tags (all of them, or any). Or they take a wheel saved
   * before, and may save these criteria as a wheel. It shows how many activities can be drawn, and
-  * only lets the children spin the wheel if there are some.
+  * only lets the children spin the wheel if there are some: the wheel of these activities, or the
+  * wheel of their categories (to choose a category first, when nobody knows what they want to do).
   */
 final class PreparationScreen(app: App) extends Screen(app) {
   topLeftButton(i18n.home)(() => app.showHome())
@@ -37,11 +38,19 @@ final class PreparationScreen(app: App) extends Screen(app) {
   goButton.fontString.setFontSize(Theme.title)
   goButton.setScript(Script.OnClick)(_ => app.showWheel())
 
-  private val saveButton = Button(footer, i18n.saveAsWheel)
+  // left of it, one above the other
+  private val saveButton       = Button(footer, i18n.saveAsWheel)
+  private val categoriesButton = Button(footer, i18n.categoryWheel)
+  private val buttonsWidth =
+    math.max(saveButton.fontString.stringWidth, categoriesButton.fontString.stringWidth) + 36
   saveButton
-    .setSize(saveButton.fontString.stringWidth + 36, 40)
-    .setPoint(Point.Right, goButton, Point.Left, -24, 0)
+    .setSize(buttonsWidth, 36)
+    .setPoint(Point.TopRight, goButton, Point.TopLeft, -24, 0)
     .setScript(Script.OnClick)(_ => saveWheel())
+  categoriesButton
+    .setSize(buttonsWidth, 36)
+    .setPoint(Point.BottomRight, goButton, Point.BottomLeft, -24, 0)
+    .setScript(Script.OnClick)(_ => app.showWheel(WheelKind.Categories))
 
   private val count = footer
     .createFontString(size = Theme.large)
@@ -174,6 +183,7 @@ final class PreparationScreen(app: App) extends Screen(app) {
     )
     names.setColour(if eligible.isEmpty then Theme.negative.lighter(0.3) else Theme.muted)
     goButton.setEnabled(eligible.nonEmpty)
+    categoriesButton.setEnabled(eligible.nonEmpty)
     saveButton.setEnabled(!criteria.isEverything && !catalog.wheels.exists(_.criteria == criteria))
   }
 

@@ -1,24 +1,24 @@
 package wheeloffun.wheel
 
-import models.{Activity, Draw, Segment}
+import models.{Draw, Drawable, Segment}
 import wheeloffun.gui.{EditBox, Fonts, Frame, Script}
 import wheeloffun.love.{Graphics, LoveMath}
 import wheeloffun.ui.{Colour, Rect, Theme}
 
-/** The wheel of the activities, as big as the frame allows, with the pointer at its top: each
-  * activity has a segment as big as its probability, with its name. With too many activities for
-  * their names to be read, it is a generic wheel of colours, and the result is only told at the
-  * end.
+/** The wheel of the activities (or of the categories), as big as the frame allows, with the pointer
+  * at its top: each item has a segment as big as its probability, with its name. With too many
+  * items for their names to be read, it is a generic wheel of colours, and the result is only told
+  * at the end.
   *
-  * [[spin]] turns it, then slows it down until the pointer is on the activity drawn (a tick at each
+  * [[spin]] turns it, then slows it down until the pointer is on the item drawn (a tick at each
   * segment passing the pointer). It turns slowly by itself meanwhile.
   */
 final class WheelView(parentFrame: Frame) extends Frame(parentFrame) {
   import WheelView.*
 
-  private var segments = Vector.empty[Segment]
+  private var segments = Vector.empty[Segment[Drawable]]
 
-  /** Whether each activity has its own segment (otherwise, `segments` are generic). */
+  /** Whether each item has its own segment (otherwise, `segments` are generic). */
   private var labelled = true
 
   /** How much it is turned (radians, clockwise). */
@@ -35,24 +35,20 @@ final class WheelView(parentFrame: Frame) extends Frame(parentFrame) {
 
   def isSpinning: Boolean = spinning.isDefined
 
-  /** The activities that it can draw (in the order of their segments). */
-  def setActivities(activities: Vector[Activity]): this.type = applySideEffect {
-    labelled = activities.size <= maxLabelled
+  /** What it can draw: activities, or categories (in the order of their segments). */
+  def setItems(items: Vector[Drawable]): this.type = applySideEffect {
+    labelled = items.size <= maxLabelled
     segments =
-      if labelled then Draw.segments(activities)
-      else {
-        // equal segments, whose activity does not matter
-        val generic = Activity("", "", "")
-        Draw.segments(Vector.fill(genericSegments)(generic))
-      }
+      if labelled then Draw.segments(items)
+      else Draw.segments(Vector.fill(genericSegments)(WheelView.generic))
   }
 
-  /** Turns it until the pointer is on `result`, which must be one of its activities, then calls
+  /** Turns it until the pointer is on `result`, which must be one of its items, then calls
     * `onStopped`.
     */
-  def spin(result: Activity, onStopped: () => Unit): Unit = if spinning.isEmpty then {
+  def spin(result: Drawable, onStopped: () => Unit): Unit = if spinning.isEmpty then {
     // where the pointer stops: anywhere in the segment, but not too close to its edges
-    val target = segments.find(s => labelled && (s.activity eq result)) match {
+    val target = segments.find(s => labelled && (s.item eq result)) match {
       case Some(segment) => segment.start + segment.size * (0.15 + 0.7 * LoveMath.random())
       case None => LoveMath.random()
     }
@@ -150,12 +146,13 @@ final class WheelView(parentFrame: Frame) extends Frame(parentFrame) {
     drawPointer(cx, cy - radius - rim)
   }
 
-  private def startAngle(segment: Segment): Double = -math.Pi / 2 + angle + segment.start * fullTurn
-  private def endAngle(segment: Segment): Double   = -math.Pi / 2 + angle + segment.end * fullTurn
+  private def startAngle(segment: Segment[?]): Double =
+    -math.Pi / 2 + angle + segment.start * fullTurn
+  private def endAngle(segment: Segment[?]): Double = -math.Pi / 2 + angle + segment.end * fullTurn
 
   /** The name along the middle of the segment, towards the rim, as large as it fits. */
   private def drawLabel(
-      segment: Segment,
+      segment: Segment[?],
       background: Colour,
       cx: Double,
       cy: Double,
@@ -167,11 +164,11 @@ final class WheelView(parentFrame: Frame) extends Frame(parentFrame) {
     val width   = radius * 0.72
     val largest = math.min(math.min(26.0, radius / 11), room * 0.7)
     // smaller for a long name (down to a point), then cut
-    val fitting = largest * width / Fonts(largest.toInt.max(1)).getWidth(segment.activity.name)
+    val fitting = largest * width / Fonts(largest.toInt.max(1)).getWidth(segment.item.name)
     val size    = math.max(math.min(largest, fitting), math.min(largest, 14.0)).toInt
     if size >= 9 then {
       val font = Fonts(size)
-      val text = fitted(segment.activity.name, width, font.getWidth)
+      val text = fitted(segment.item.name, width, font.getWidth)
       // the texts on the left half are turned the other way, not to be upside down
       val flipped = math.cos(middle) < 0
       Graphics.setFont(font)
@@ -209,6 +206,12 @@ object WheelView {
   private val maxLabelled = 24
 
   private val genericSegments = 16
+
+  /** The item of the generic segments, which does not matter. */
+  private object generic extends Drawable {
+    val name   = ""
+    val weight = 1
+  }
 
   private val spinDuration = 6.0
 

@@ -16,7 +16,8 @@ import wheeloffun.storage.{CatalogStore, SaveStatus, SpreadsheetFile}
   * It starts by signing in with Google ([[ConnectionScreen]]), then asks for the spreadsheet the
   * first time ([[SpreadsheetScreen]]), and reads it ([[LoadingScreen]]), before the [[HomeScreen]].
   * From there, the parents manage the activities ([[AdminScreen]], the back-office), or choose what
-  * to draw from ([[PreparationScreen]]), before the children spin the wheel ([[WheelScreen]]).
+  * to draw from ([[PreparationScreen]]), before the children spin the wheel ([[WheelScreen]]) of
+  * the activities, or of their categories.
   */
 final class App(val gui: Gui)(using ExecutionContext) {
   private var screen = Option.empty[Screen]
@@ -93,7 +94,12 @@ final class App(val gui: Gui)(using ExecutionContext) {
     show(PreparationScreen(this))
   }
 
-  def showWheel(): Unit = show(WheelScreen(this))
+  /** The wheel of `kind`, of what `criteria` accept (see [[WheelScreen]]). */
+  def showWheel(
+      kind: WheelKind = WheelKind.Activities,
+      criteria: DrawCriteria = this.criteria,
+      fromCategories: Boolean = false
+  ): Unit = show(WheelScreen(this, kind, criteria, fromCategories))
 
   /** The criteria without what the catalog no longer has (renamed or removed meanwhile). */
   private def known(criteria: DrawCriteria): DrawCriteria =

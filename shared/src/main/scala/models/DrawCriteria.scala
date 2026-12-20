@@ -75,4 +75,21 @@ final case class DrawCriteria(
 
   /** The activities that the wheel can draw. */
   def eligible(activities: Seq[Activity]): Vector[Activity] = activities.filter(accepts).toVector
+
+  /** The categories that have activities to draw, in the catalog's order (for the wheel of the
+    * categories).
+    */
+  def eligibleCategories(catalog: Catalog): Vector[String] = {
+    val withActivities = eligible(catalog.activities).map(_.category).toSet
+    catalog.categories.map(_.name).filter(withActivities.contains)
+  }
+
+  /** Only the activities of this category, of the ones these criteria accept (e.g. once the wheel
+    * of the categories chose it).
+    */
+  def narrowedTo(category: String): DrawCriteria =
+    copy(
+      categories = Set(category),
+      subCategories = subCategories.filter(_.category == category)
+    )
 }

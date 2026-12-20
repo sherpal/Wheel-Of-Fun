@@ -9,7 +9,10 @@ is its weight divided by the sum of the weights of the activities that can be dr
 (the inactive ones are never drawn). Before a draw, they choose what the wheel draws from
 (categories, narrowed down to some sub-categories, with OR between them; tags, with AND or OR
 between them, and AND with the categories), or a wheel that they saved; then the children spin the
-wheel, and the activity drawn is shown in large, with its image and description.
+wheel, and the activity drawn is shown in large, with its image and description. When nobody knows
+what they want to do, the children can spin the wheel of the categories instead (those with
+activities to draw, all with the same chance), then the wheel of the activities of the category
+drawn.
 
 ## The spreadsheet
 

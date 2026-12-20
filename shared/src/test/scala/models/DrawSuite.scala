@@ -85,4 +85,36 @@ class DrawSuite extends munit.FunSuite {
     assertEquals(Draw.pick(Vector(dobble, heavy), 0.999), Some(heavy))
     assertEquals(Draw.pick(Vector.empty, 0.5), None)
   }
+
+  private val catalog = activities.foldLeft(Catalog())(_.withActivity(_)).withCategory("Cuisine")
+
+  test("The wheel of the categories has the categories with activities to draw") {
+    assertEquals(
+      DrawCriteria().eligibleCategories(catalog),
+      Vector("Bricolage", "Jeux de société", "Sorties")
+    )
+    assertEquals(
+      DrawCriteria().toggleTag("Intérieur").eligibleCategories(catalog),
+      Vector("Bricolage", "Jeux de société")
+    )
+    val categories = Vector("Bricolage", "Sorties").map(CategoryChoice(_))
+    assertEquals(Draw.probabilities(categories).map(_._2), Vector(0.5, 0.5))
+  }
+
+  test("The criteria narrowed down to a category keep its sub-categories and the tags") {
+    val criteria = DrawCriteria()
+      .toggleCategory("Bricolage")
+      .toggleSubCategory(SubCategory("Jeux de société", "Stratégie"))
+      .toggleTag("Avec maman")
+    assertEquals(
+      criteria.narrowedTo("Jeux de société"),
+      DrawCriteria(
+        Set("Jeux de société"),
+        Set(SubCategory("Jeux de société", "Stratégie")),
+        Set("Avec maman")
+      )
+    )
+    assertEquals(criteria.narrowedTo("Jeux de société").eligible(activities), Vector(carcassonne))
+    assertEquals(DrawCriteria().narrowedTo("Sorties").eligible(activities), Vector(balade))
+  }
 }
